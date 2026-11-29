@@ -244,7 +244,11 @@ use App\Http\Controllers\CustomerProfileController;
                 ->map(fn ($p) => [
                     'name'  => $p->name,
                     'price' => 'Rs ' . number_format($p->price),
-                    'image' => $p->image ? asset('storage/' . $p->image) : null,
+                    'image' => $p->image
+                                ? (preg_match('#^https?://#', $p->image)
+                                    ? preg_replace('#(?<!:)/{2,}#', '/', $p->image)   // pehle se poora URL hai, bas saaf kar do
+                                    : asset('storage/' . ltrim($p->image, '/')))      // sirf relative path hai
+                                : null,
                     'url'   => url('/products/' . $p->slug),
                 ])
                 ->values();
