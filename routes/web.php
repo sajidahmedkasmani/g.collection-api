@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Product;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\CartController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\SitemapController;
 
 use App\Http\Controllers\CustomerAuthController;
+use App\Http\Controllers\CustomerPasswordResetController;
 use App\Http\Controllers\CustomerRegisterController;
 use App\Http\Controllers\CustomerProfileController;
 
@@ -204,6 +207,14 @@ use App\Http\Controllers\CustomerProfileController;
         Route::middleware('guest:customer')->group(function () {
             Route::get('/login', [CustomerAuthController::class, 'showLoginForm'])->name('login');
             Route::post('/login', [CustomerAuthController::class, 'login']);
+            Route::get('/forgot-password', [CustomerPasswordResetController::class, 'create'])->name('password.request');
+            Route::post('/forgot-password', [CustomerPasswordResetController::class, 'store'])
+                ->middleware('throttle:6,1')->name('password.email');
+            Route::get('/reset-password/{token}', [CustomerPasswordResetController::class, 'edit'])->name('password.reset');
+            Route::post('/reset-password', [CustomerPasswordResetController::class, 'update'])
+                ->middleware('throttle:6,1')->name('password.update');
+            Route::get('/auth/google', [CustomerAuthController::class, 'redirectToGoogle'])->name('google.redirect');
+            Route::get('/auth/google/callback', [CustomerAuthController::class, 'handleGoogleCallback'])->name('google.callback');
             Route::get('/register', [CustomerRegisterController::class, 'showRegistrationForm'])->name('register');
             Route::post('/register', [CustomerRegisterController::class, 'register']);
         });
@@ -220,6 +231,28 @@ use App\Http\Controllers\CustomerProfileController;
         });
     });
 // ===== CUSTOMER ROUTES =====
+
+
+// ===== JSON ROUTE =====
+    Route::get('/feed/latest-products', function () {
+        $products = Cache::remember('feed.latest-products', 300, function () {
+            return Product::query()
+                ->where('is_active', 1)          // apne column ke hisaab se badlo, ya line hata do
+                ->latest()                       // sabse naye pehle
+                ->take(8)
+                ->get()
+                ->map(fn ($p) => [
+                    'name'  => $p->name,
+                    'price' => 'Rs ' . number_format($p->price),
+                    'image' => $p->image ? asset('storage/' . $p->image) : null,
+                    'url'   => url('/products/' . $p->slug),
+                ])
+                ->values();
+        });
+
+        return response()->json(['products' => $products]);
+    });
+// ===== JSON ROUTE =====
 
 
 require __DIR__.'/auth.php';
