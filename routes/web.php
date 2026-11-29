@@ -249,7 +249,7 @@ use App\Http\Controllers\CustomerProfileController;
                                     ? preg_replace('#(?<!:)/{2,}#', '/', $p->image)   // pehle se poora URL hai, bas saaf kar do
                                     : asset('storage/' . ltrim($p->image, '/')))      // sirf relative path hai
                                 : null,
-                    'url'   => url('/products/' . $p->slug),
+                    'url'   => url('/product/' . $p->slug),
                 ])
                 ->values();
         });
